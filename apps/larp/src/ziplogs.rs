@@ -57,6 +57,23 @@ fn decode_text(bytes: &[u8]) -> String {
     }
 }
 
+/// Returns stable build identity compiled into the executable.
+fn build_info_entry() -> (String, Vec<u8>) {
+    ("BUILD.txt".to_owned(), build_info().into_bytes())
+}
+
+fn build_info() -> String {
+    format!(
+        "LARP build metadata\nPackage version: {}\nGit describe: {}\nBranch: {}\nCommit: {}\nTarget: {}\nProfile: {}\n",
+        env!("CARGO_PKG_VERSION"),
+        option_env!("LARP_BUILD_DESCRIBE").unwrap_or("unknown"),
+        option_env!("LARP_BUILD_BRANCH").unwrap_or("unknown"),
+        option_env!("LARP_BUILD_COMMIT").unwrap_or("unknown"),
+        option_env!("LARP_BUILD_TARGET").unwrap_or("unknown"),
+        option_env!("LARP_BUILD_PROFILE").unwrap_or("unknown"),
+    )
+}
+
 /// Adds the file at `path`, decoded ([`decode_text`]) and redacted
 /// ([`sanitize_text`]), to `entries` as `zip_name`; a file that cannot be
 /// read is left out.
@@ -64,6 +81,13 @@ fn add_text_file(entries: &mut Vec<(String, Vec<u8>)>, zip_name: String, path: &
     if let Ok(bytes) = fs::read(path) {
         let clean = sanitize_text(&decode_text(&bytes));
         entries.push((zip_name, clean.into_bytes()));
+    }
+}
+
+fn add_build_info(entries: &mut Vec<(String, Vec<u8>)>, root: &Path) {
+    add_text_file(entries, "BUILD.txt".to_owned(), &root.join("BUILD.txt"));
+    if !entries.iter().any(|(name, _)| name == "BUILD.txt") {
+        entries.push(build_info_entry());
     }
 }
 
@@ -244,6 +268,7 @@ pub fn run() -> Result<()> {
     let root = bin_dir.parent().unwrap_or(bin_dir);
 
     let mut entries = Vec::new();
+    add_build_info(&mut entries, root);
     add_logs(&mut entries, root, bin_dir);
     let mut add_file = |zip_name: String, path: &Path| add_text_file(&mut entries, zip_name, path);
 
@@ -301,6 +326,41 @@ pub fn run() -> Result<()> {
         zip_path.display()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod build_info_tests {
+    #[test]
+    fn build_info_records_version_commit_target_and_profile() {
+        let root = std::env::temp_dir().join(format!("larp-build-info-missing-{}", std::process::id()));
+        let mut entries = Vec::new();
+        super::add_build_info(&mut entries, &root);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].0, "BUILD.txt");
+        let info = String::from_utf8(entries.remove(0).1).unwrap();
+        assert!(info.starts_with("LARP build metadata\nPackage version: "));
+        for field in ["\nGit describe: ", "\nBranch: ", "\nCommit: ", "\nTarget: ", "\nProfile: "] {
+            assert!(info.contains(field), "missing {field:?} in {info:?}");
+        }
+        assert!(info.ends_with('\n'));
+    }
+
+    #[test]
+    fn existing_release_build_file_is_preserved() {
+        let root = std::env::temp_dir().join(format!("larp-build-info-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let expected = "LARP v1.2.3\\nCommit: release-commit\\n";
+        std::fs::write(root.join("BUILD.txt"), expected).unwrap();
+
+        let mut entries = Vec::new();
+        super::add_build_info(&mut entries, &root);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].0, "BUILD.txt");
+        assert_eq!(String::from_utf8_lossy(&entries[0].1), expected);
+
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }
 
 #[cfg(test)]

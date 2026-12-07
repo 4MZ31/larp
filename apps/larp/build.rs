@@ -33,6 +33,7 @@ use std::time::SystemTime;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    build_metadata(&Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(".."));
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");
@@ -46,6 +47,65 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
     replacements();
+}
+
+fn git_output(repo: &Path, args: &[&str]) -> Option<String> {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(repo)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let value = String::from_utf8(output.stdout).ok()?;
+    let value = value.trim();
+    (!value.is_empty()).then(|| value.to_owned())
+}
+
+fn watch_git_path(repo: &Path, args: &[&str]) {
+    if let Some(path) = git_output(repo, args) {
+        let path = PathBuf::from(path);
+        let path = if path.is_absolute() {
+            path
+        } else {
+            repo.join(path)
+        };
+        println!("cargo:rerun-if-changed={}", path.display());
+    }
+}
+
+fn build_metadata(repo: &Path) {
+    println!("cargo:rerun-if-env-changed=GITHUB_SHA");
+    println!("cargo:rerun-if-env-changed=GITHUB_REF_NAME");
+    // HEAD alone is symbolic on a branch; watch its ref and packed refs too.
+    watch_git_path(repo, &["rev-parse", "--git-path", "HEAD"]);
+    watch_git_path(repo, &["rev-parse", "--git-path", "packed-refs"]);
+    if let Some(reference) = git_output(repo, &["symbolic-ref", "-q", "HEAD"]) {
+        watch_git_path(repo, &["rev-parse", "--git-path", reference.as_str()]);
+    }
+
+    let commit = std::env::var("GITHUB_SHA")
+        .ok()
+        .filter(|sha| {
+            (sha.len() == 40 || sha.len() == 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())
+        })
+        .or_else(|| git_output(repo, &["rev-parse", "--verify", "HEAD"]))
+        .unwrap_or_else(|| "unknown".to_owned());
+    let describe = git_output(repo, &["describe", "--tags", "--always"])
+        .unwrap_or_else(|| "unknown".to_owned());
+    let branch = std::env::var("GITHUB_REF_NAME")
+        .ok()
+        .filter(|name| !name.is_empty())
+        .or_else(|| git_output(repo, &["symbolic-ref", "--short", "-q", "HEAD"]))
+        .unwrap_or_else(|| "detached".to_owned());
+    let target = std::env::var("TARGET").unwrap_or_else(|_| "unknown".to_owned());
+    let profile = std::env::var("PROFILE").unwrap_or_else(|_| "unknown".to_owned());
+    println!("cargo:rustc-env=LARP_BUILD_COMMIT={commit}");
+    println!("cargo:rustc-env=LARP_BUILD_BRANCH={branch}");
+    println!("cargo:rustc-env=LARP_BUILD_DESCRIBE={describe}");
+    println!("cargo:rustc-env=LARP_BUILD_TARGET={target}");
+    println!("cargo:rustc-env=LARP_BUILD_PROFILE={profile}");
 }
 
 /// A replacement's stage names and dxc's target profiles.
