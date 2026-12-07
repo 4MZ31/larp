@@ -48,18 +48,12 @@ Double-click **`configure.cmd`** inside your `Larp\` folder and select your unpa
 ### Step 2 — Apply the NVIDIA Shader Heap Fix (NVIDIA GPUs only)
 By default, NVIDIA's D3D12 driver limits the shader heap to **512 MiB**, which causes **`exit -2005270523` (`0x887A0005` Device Removed)** right after the loading screen.
 
-With the Enhanced `larp.exe`, you **do not** need NVIDIA Profile Inspector. Open **Windows PowerShell as Administrator** and run **one** line (replace the path with your actual `Larp\bin\larp.exe` path):
+With the Enhanced `larp.exe`, you **do not** need NVIDIA Profile Inspector.
 
-- **For 12 GB+ VRAM cards** (RTX 3060 12GB, 3080 12GB, 3090, 4070+, 5070+, 5080, 5090):
-  ```powershell
-  & "C:\path\to\Larp\bin\larp.exe" nv-profile --mb 2048
-  ```
-- **For 8–10 GB VRAM cards** (RTX 3060 Ti, 3070, 3070 Ti, 3080 10GB, 4060, 4060 Ti 8GB):
-  ```powershell
-  & "C:\path\to\Larp\bin\larp.exe" nv-profile --mb 1024
-  ```
+- **For 12 GB+ VRAM cards** (RTX 3060 12GB, 3080 12GB, 3090, 4070+, 5070+, 5080, 5090): copy the [one-click helper](launchers/2-Fix-NVIDIA-ShaderHeap-2048-OneClick.bat) into the root of your `Larp\` folder and double-click it. It requests Administrator permission, runs `bin\larp.exe nv-profile --mb 2048`, and verifies that the driver reports `2048 MiB`.
+- **For 8–10 GB VRAM cards** (RTX 3060 Ti, 3070, 3070 Ti, 3080 10GB, 4060, 4060 Ti 8GB), run `bin\larp.exe nv-profile --mb 1024` from an Administrator PowerShell/CMD window.
 
-*(You can check the current setting anytime without admin rights using `& "C:\path\to\Larp\bin\larp.exe" nv-profile`.)*
+*(You can inspect the current setting anytime without admin rights by running `bin\larp.exe nv-profile` from the `Larp\` folder.)*
 
 ### Step 3 — Laptop / Dual-GPU Users: Dedicated GPU Selection
 Since **v1.1.8 (#852)**, `larp.exe` automatically prefers high-performance hardware D3D12 adapters that support Enhanced Barriers and skips integrated GPUs that lack it. If your laptop still routes `larp.exe` to an iGPU (e.g., `exit -1073740791` / `WaterTarget`), also set it manually:
