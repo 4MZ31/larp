@@ -31,7 +31,6 @@ Keep work focused, verified, and lightweight. All AI agents (Claude Code, Codex,
 - **Be concrete and concise:** Cite `file:line`, explain the exact bug/spec rule, and use `COMMENT` (not `APPROVE`) if runtime/hardware checks are still needed.
 - **Fork CI safety:** Never click "Approve and run" on a first-time fork PR modifying `.github/workflows/`, `**/build.rs`, or `**/Cargo.toml` without inspecting those changes first.
 
-
 ## 5. Execution Continuity & Completion (MANDATORY FOR ALL AGENTS)
 
 - **Do not stop at a progress report.** A partial result, an audit, a list of blockers, or a statement that the requested workload is incomplete is not task completion. Continue working after each such finding.
