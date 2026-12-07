@@ -30,3 +30,15 @@ Keep work focused, verified, and lightweight. All AI agents (Claude Code, Codex,
 - **Verify against the exact PR head SHA** and real source lines — never guess line numbers or spec rules.
 - **Be concrete and concise:** Cite `file:line`, explain the exact bug/spec rule, and use `COMMENT` (not `APPROVE`) if runtime/hardware checks are still needed.
 - **Fork CI safety:** Never click "Approve and run" on a first-time fork PR modifying `.github/workflows/`, `**/build.rs`, or `**/Cargo.toml` without inspecting those changes first.
+
+
+## 5. Execution Continuity & Completion (MANDATORY FOR ALL AGENTS)
+
+- **Do not stop at a progress report.** A partial result, an audit, a list of blockers, or a statement that the requested workload is incomplete is not task completion. Continue working after each such finding.
+- **Treat requested counts and deliverables as completion criteria.** If the task requests a number of substantive issue replies, reviews, fixes, benchmarks, or PRs, keep a live tally and continue until each feasible target is met. Never report an unmet target as if the task were finished.
+- **When a workstream is occupied, switch lanes.** If another agent owns the relevant files, worktree, hot path, issue, or PR, do not wait idle and do not duplicate its work. Find the next independent useful task in Issues, PRs, code, tests, diagnostics, or performance work, verify that it does not overlap, and proceed.
+- **A blocker is a reason to re-plan, not to stop.** Try a different independent task, subsystem, test strategy, or evidence-gathering path. Stop only when all requested deliverables are complete, or when every reasonable independent path is genuinely exhausted or prevented by a hard access/safety constraint. Record the exact constraint and attempted alternatives.
+- **No premature final reports.** Do not send the user interim status messages, partial tallies, drafts, or explanations of why work stopped. Keep durable notes in the designated project/shared-agent memory or task system. Send the user one final report only after the work is complete or a genuine hard stop has been reached after exhausting alternatives.
+- **Do not game the metrics.** Comments and reviews must add concrete, verified value; never spam, duplicate another agent, fabricate findings, or submit low-quality PRs just to hit a count. Before every external action, refresh the relevant branch/issue/PR state and inspect concurrent agent activity.
+- **Keep the work moving autonomously.** After completing one unit of work, immediately select and start the next eligible unit. Re-check the remaining completion criteria after each unit. Do not interpret a successful small subtask as permission to abandon the overall assignment.
+- **Final-report honesty.** Distinguish completed, blocked, and unattempted targets. If a target remains unmet, explain the verified hard constraint and the alternatives exhausted; do not describe the overall task as completed.
